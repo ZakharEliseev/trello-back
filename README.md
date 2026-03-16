@@ -1,70 +1,123 @@
-# Trello
+# Trello API
 
-This application is a simplified copy of Trello.
+REST API для Trello-клона на NestJS + PostgreSQL.
 
-## Getting Started
-You need to download this project to run it locally.
-To launch it you must install dependencies and then launch the app. First you need to set the data base.
+## Стек
 
-### Main stack
+- **NestJS** — фреймворк
+- **TypeORM** + **PostgreSQL** — база данных
+- **JWT** — аутентификация
+- **Swagger** — документация API
+- **Docker** — контейнеризация
 
-The app uses Node Js and PostgreSQL data bases. 
-If you don't have its then just follow the link and install its 
-[NodeJs](https://nodejs.org), 
-[PostrgeSQL](https://www.postgresql.org/).
+---
 
+## Запуск через Docker (рекомендуется)
 
-### Installing 
+### 1. Создайте файл `.env`
 
-#### Backend part
-Proceed to `server` directory and execute to install dependencies.
-
+```bash
+cp .env.example .env
 ```
+
+Заполните секреты в `.env`:
+
+```env
+PORT=5000
+DB_HOST=postgres
+DB_PORT=5432
+DB_USERNAME=trello
+DB_PASSWORD=trello_secret
+DB_DATABASE=trello_db
+JWT_SECRET=замените-на-случайную-строку
+GOOGLE_CLIENT_ID=ваш-google-client-id   # опционально
+```
+
+### 2. Production
+
+```bash
+docker compose up --build
+```
+
+### 2. Dev режим (с hot-reload)
+
+Изменения в `src/` применяются мгновенно без пересборки образа.
+
+```bash
+docker compose -f docker-compose.dev.yml up --build
+```
+
+API: `http://localhost:3001/api/v1`
+Swagger: `http://localhost:3001/api/docs`
+
+### Остановка
+
+```bash
+docker compose down           # production
+docker compose -f docker-compose.dev.yml down   # dev
+```
+
+Остановка с удалением данных БД:
+
+```bash
+docker compose down -v
+```
+
+---
+
+## Локальный запуск (без Docker)
+
+### Требования
+
+- Node.js >= 20
+- PostgreSQL >= 14
+
+### 1. Установите зависимости
+
+```bash
 npm install
 ```
-Then you need to set data base configuration. 
- 1) You need to change name the file `.env-example` to `.env`.
-    This is necessary for the correct settings.
- 2) You only need to create the data base, and change the fields in the file.
- 
-```json
-JWT_SECRET = secret
 
-# Database
-USER = "User Name"
-PASSWORD = "*****"
-DATABASE = "Database Name"
-DIALECT = "postgres"
+### 2. Создайте `.env`
 
-```
-Next launch the migrations. <b>This is necessary for the correct database tables.</b>
-
-```
-npx sequelize-cli db:migrate
+```bash
+cp .env.example .env
 ```
 
-If you want, you can populate your base with default values. To do this, you need to run the command.
-```
-psql -d "Database Name" -f dump.sql
+Укажите параметры подключения к локальной БД (измените `DB_HOST=localhost`).
+
+### 3. Запуск в режиме разработки
+
+```bash
+npm run start:dev
 ```
 
-And than launch the server.
+### 4. Production-сборка
 
-```
-npm start
+```bash
+npm run build
+npm run start
 ```
 
-The server will be launched by [localhost:3000](http://localhost:3000), link.
+---
 
-#### Frontend part
+## API
 
-Then you have to launch <strong>Angular serve</strong>. 
-Proceed to `client` directory, select 
-```
-npm install
-```
-and then launch the app with 
-```
-npm start
-```
-The app is available by its [localhost:4200](http://localhost:4200), link.
+| Метод  | Путь                          | Описание                                  | Auth |
+|--------|-------------------------------|-------------------------------------------|------|
+| POST   | /api/v1/auth/sign-up          | Регистрация                               | —    |
+| POST   | /api/v1/auth/sign-in          | Вход                                      | —    |
+| POST   | /api/v1/auth/google-auth      | Вход через Google OAuth2                  | —    |
+| GET    | /api/v1/boards?author_id=1    | Получить доски пользователя               | JWT  |
+| POST   | /api/v1/boards                | Создать доску                             | JWT  |
+| GET    | /api/v1/boards/:id            | Получить доску с карточками               | JWT  |
+| PATCH  | /api/v1/boards/:id/title      | Изменить название доски                   | JWT  |
+| PATCH  | /api/v1/boards/:id/share-link | Установить / удалить публичную ссылку     | JWT  |
+| DELETE | /api/v1/boards/:id            | Удалить доску                             | JWT  |
+| GET    | /api/v1/boards/shared/:hash   | Открыть доску по публичной ссылке         | —    |
+| POST   | /api/v1/cards                 | Создать карточку                          | JWT  |
+| GET    | /api/v1/cards/:id             | Получить карточку                         | JWT  |
+| PATCH  | /api/v1/cards/:id             | Обновить карточку                         | JWT  |
+| DELETE | /api/v1/cards/:id             | Удалить карточку                          | JWT  |
+
+Полная интерактивная документация: **`http://localhost:3001/api/docs`**
